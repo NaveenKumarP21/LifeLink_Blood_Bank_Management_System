@@ -13,4 +13,4 @@ COPY . .
 
 EXPOSE 5000
 
-CMD ["sh", "-c", "python database/init_db.py && gunicorn --bind 0.0.0.0:${PORT:-5000} --workers 2 app:app"]
+CMD ["sh", "-c", "python database/init_db.py && gunicorn --bind 0.0.0.0:${PORT:-5000} --workers 2 --timeout 120 --access-logfile - --error-logfile - app:app"]
