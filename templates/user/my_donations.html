@@ -1,0 +1,165 @@
+{% extends "user/_layout.html" %}
+{% block title %}My Donations | LifeLink{% endblock %}
+{% block page_title %}My Donations &amp; Match Consents{% endblock %}
+{% block user_content %}
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem; flex-wrap:wrap; gap:0.5rem;">
+  <h2 style="margin:0; font-size:1.15rem;">My Donation Registrations</h2>
+  <a href="{{ url_for('user.donate') }}" class="btn btn-primary btn-sm">+ New Donor Registration</a>
+</div>
+
+{% if donations %}
+  <div class="table-wrap" style="margin-bottom: 1.75rem;">
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Blood Group</th>
+          <th>Location</th>
+          <th>Availability</th>
+          <th>Willingness</th>
+          <th>Status</th>
+          <th>Submitted</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for d in donations %}
+        <tr>
+          <td>#{{ d.id }}</td>
+          <td><span class="blood-pill">{{ d.blood_group }}</span></td>
+          <td>{{ d.location }}</td>
+          <td>{{ d.availability }}</td>
+          <td>
+            {% if d.is_willing %}
+              <span class="badge badge-success">Willing</span>
+            {% else %}
+              <span class="badge badge-neutral">Paused</span>
+            {% endif %}
+          </td>
+          <td>
+            <span class="badge {{ status_badge_class(d.status) }}">{{ d.status }}</span>
+            {% if d.status == 'Rejected' and d.rejection_reason %}
+              <div class="rejection-note"><strong>Reason:</strong> {{ d.rejection_reason }}</div>
+            {% endif %}
+          </td>
+          <td>{{ d.created_at.strftime('%Y-%m-%d') }}</td>
+          <td>
+            {% if d.status not in ('Completed', 'Rejected') %}
+              <form method="POST" action="{{ url_for('user.toggle_willingness', donor_id=d.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-secondary btn-sm">
+                  {{ 'Pause Availability' if d.is_willing else 'Mark Willing' }}
+                </button>
+              </form>
+            {% else %}
+              <span style="color:var(--text-muted); font-size:0.84rem;">Closed</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <div class="empty-state" style="margin-bottom: 1.75rem;">
+    You haven't registered as a blood donor yet.
+    <div style="margin-top:0.75rem;">
+      <a href="{{ url_for('user.donate') }}" class="btn btn-primary btn-sm">Register to Donate</a>
+    </div>
+  </div>
+{% endif %}
+
+<h2 style="margin:0 0 0.85rem; font-size:1.15rem;">Match Requests Requiring My Consent</h2>
+{% if donor_matches %}
+  <div class="table-wrap" style="margin-bottom: 1.75rem;">
+    <table>
+      <thead>
+        <tr>
+          <th>Match ID</th>
+          <th>Hospital</th>
+          <th>Location</th>
+          <th>Blood Group</th>
+          <th>Consent</th>
+          <th>Match Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in donor_matches %}
+        <tr>
+          <td>#{{ m.id }}</td>
+          <td>{{ m.blood_request.hospital_name }}</td>
+          <td>{{ m.blood_request.hospital_location }}</td>
+          <td><span class="blood-pill">{{ m.blood_request.required_blood_group }}</span></td>
+          <td>
+            {% if m.donor_consented %}
+              <span class="badge badge-success">Consented</span>
+            {% else %}
+              <span class="badge badge-warning">Pending Your Consent</span>
+            {% endif %}
+          </td>
+          <td>
+            <span class="badge {{ status_badge_class(m.status) }}">{{ m.status }}</span>
+            {% if m.status == 'Rejected' and m.rejection_reason %}
+              <div class="rejection-note"><strong>Reason:</strong> {{ m.rejection_reason }}</div>
+            {% endif %}
+          </td>
+          <td>
+            {% if m.status == 'Pending Consent' and not m.donor_consented %}
+              <div class="inline-actions">
+                <form method="POST" action="{{ url_for('user.give_donor_consent', match_id=m.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-success btn-sm">Grant Consent</button>
+                </form>
+                <form method="POST" action="{{ url_for('user.decline_donor_match', match_id=m.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-secondary btn-sm">Decline</button>
+                </form>
+              </div>
+            {% else %}
+              <span style="color:var(--text-muted); font-size:0.84rem;">No action needed</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <div class="empty-state" style="margin-bottom: 1.75rem;">
+    No donor match requests have been assigned to you yet.
+  </div>
+{% endif %}
+
+<h2 style="margin:0 0 0.85rem; font-size:1.15rem;">Verified Donation History</h2>
+{% if history %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Blood Group</th>
+          <th>Units</th>
+          <th>Blood Bank / Center</th>
+          <th>Notes</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for h in history %}
+        <tr>
+          <td>{{ h.donation_date }}</td>
+          <td><span class="blood-pill">{{ h.blood_group }}</span></td>
+          <td>{{ h.units_donated }}</td>
+          <td>{{ h.center_name }}</td>
+          <td>{{ h.notes or '-' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <div class="empty-state">
+    Completed verified donations will appear here after admin verification.
+  </div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,100 @@
+{% extends "admin/_layout.html" %}
+{% block title %}Admin Dashboard | LifeLink{% endblock %}
+{% block page_title %}Administrator Overview{% endblock %}
+{% block admin_content %}
+<div class="grid-3" style="margin-bottom: 1.5rem;">
+  <div class="stat-card">
+    <div class="stat-label">Total Registered Users</div>
+    <div class="stat-value">{{ stats.total_users }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Total Registered Donors</div>
+    <div class="stat-value stat-accent">{{ stats.total_donors }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Pending Blood Requests</div>
+    <div class="stat-value stat-accent">{{ stats.pending_requests }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Available Inventory Units</div>
+    <div class="stat-value">{{ stats.total_inventory_units }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Approved Requests</div>
+    <div class="stat-value">{{ stats.approved_requests }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Completed Donations</div>
+    <div class="stat-value">{{ stats.completed_donations }}</div>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom: 1.5rem;">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem;">
+    <h2 class="card-title" style="margin:0;">Blood Group Inventory</h2>
+    <a href="{{ url_for('admin.blood_inventory') }}" class="btn btn-outline btn-sm">Manage Stock</a>
+  </div>
+  <div class="blood-grid">
+    {% for item in inventory_list %}
+      <div class="blood-tile">
+        <div class="group">{{ item.blood_group }}</div>
+        <div class="units">{{ item.units }} unit{{ '' if item.units == 1 else 's' }}</div>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem;">
+      <h3 class="card-title" style="margin:0;">Recent Blood Requests</h3>
+      <a href="{{ url_for('admin.blood_requests') }}" style="font-size:0.86rem;">Manage All</a>
+    </div>
+    {% if recent_requests %}
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Patient</th><th>Group</th><th>Units</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for r in recent_requests %}
+            <tr>
+              <td>{{ r.patient_name }}</td>
+              <td><span class="blood-pill">{{ r.required_blood_group }}</span></td>
+              <td>{{ r.required_units }}</td>
+              <td><span class="badge {{ status_badge_class(r.status) }}">{{ r.status }}</span></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">No blood requests yet.</div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem;">
+      <h3 class="card-title" style="margin:0;">Recent Donor Registrations</h3>
+      <a href="{{ url_for('admin.donation_registrations') }}" style="font-size:0.86rem;">Verify All</a>
+    </div>
+    {% if recent_donations %}
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Donor</th><th>Group</th><th>Location</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for d in recent_donations %}
+            <tr>
+              <td>{{ d.full_name }}</td>
+              <td><span class="blood-pill">{{ d.blood_group }}</span></td>
+              <td>{{ d.location }}</td>
+              <td><span class="badge {{ status_badge_class(d.status) }}">{{ d.status }}</span></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">No donor registrations yet.</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

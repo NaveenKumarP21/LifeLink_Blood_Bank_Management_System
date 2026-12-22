@@ -1,0 +1,51 @@
+{% extends "admin/_layout.html" %}
+{% block title %}Donation History | LifeLink Admin{% endblock %}
+{% block page_title %}Verified Donation History{% endblock %}
+{% block admin_content %}
+<form method="GET" action="{{ url_for('admin.donation_history') }}" class="filter-bar">
+  <div class="form-group">
+    <label for="dh_bg">Filter by Blood Group</label>
+    <select id="dh_bg" name="blood_group">
+      <option value="">All Groups</option>
+      {% for bg in blood_groups %}
+        <option value="{{ bg }}" {% if selected_bg == bg %}selected{% endif %}>{{ bg }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+  <a href="{{ url_for('admin.donation_history') }}" class="btn btn-secondary btn-sm">Reset</a>
+</form>
+
+{% if records %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Donor Name</th>
+          <th>Blood Group</th>
+          <th>Units</th>
+          <th>Donation Date</th>
+          <th>Center / Hospital</th>
+          <th>Linked Request</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for h in records %}
+        <tr>
+          <td>#{{ h.id }}</td>
+          <td><strong>{{ h.donor_registration.full_name }}</strong></td>
+          <td><span class="blood-pill">{{ h.blood_group }}</span></td>
+          <td>{{ h.units_donated }}</td>
+          <td>{{ h.donation_date }}</td>
+          <td>{{ h.center_name }}</td>
+          <td>{% if h.blood_request_id %}#{{ h.blood_request_id }}{% else %}General Stock{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <div class="empty-state">No completed verified donations recorded yet.</div>
+{% endif %}
+{% endblock %}

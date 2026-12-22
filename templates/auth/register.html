@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}User Registration | LifeLink{% endblock %}
+{% block body %}
+<div class="auth-wrapper">
+  <div class="auth-card auth-user" style="max-width: 580px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.25rem;">
+      <a href="{{ url_for('main.index') }}" class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2.5C12 2.5 5 10.2 5 15a7 7 0 0 0 14 0c0-4.8-7-12.5-7-12.5z"/>
+          </svg>
+        </span>
+        <span>LifeLink</span>
+      </a>
+      <span class="badge badge-primary">Create Account</span>
+    </div>
+
+    <h1 style="margin:0 0 0.35rem; font-size:1.5rem;">User Registration</h1>
+    <p style="color:var(--text-secondary); margin:0 0 1.25rem; font-size:0.92rem;">
+      One account lets you both donate blood and request blood for patients.
+    </p>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flash-stack">
+          {% for category, msg in messages %}
+            <div class="alert alert-{{ category }}">
+              <span>{{ msg }}</span>
+              <button type="button" class="alert-close" aria-label="Close">&times;</button>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <form method="POST" action="{{ url_for('auth.register') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="form-grid">
+        <div class="form-group full">
+          <label for="full_name">Full Name</label>
+          <input type="text" id="full_name" name="full_name" value="{{ form.get('full_name', '') }}" required minlength="2" placeholder="e.g., Rahul Sharma">
+        </div>
+        <div class="form-group">
+          <label for="email">Email Address</label>
+          <input type="email" id="email" name="email" value="{{ form.get('email', '') }}" required placeholder="rahul@example.com">
+        </div>
+        <div class="form-group">
+          <label for="phone">Phone Number</label>
+          <input type="tel" id="phone" name="phone" value="{{ form.get('phone', '') }}" required placeholder="+91 9876543210">
+        </div>
+        <div class="form-group">
+          <label for="blood_group">Blood Group (Optional)</label>
+          <select id="blood_group" name="blood_group">
+            <option value="">-- Select --</option>
+            {% for bg in blood_groups %}
+              <option value="{{ bg }}" {% if form.get('blood_group') == bg %}selected{% endif %}>{{ bg }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="location">City / Location (Optional)</label>
+          <input type="text" id="location" name="location" value="{{ form.get('location', '') }}" placeholder="e.g., Bengaluru">
+        </div>
+        <div class="form-group">
+          <label for="password">Password</label>
+          <input type="password" id="password" name="password" required minlength="8" placeholder="Minimum 8 characters">
+        </div>
+        <div class="form-group">
+          <label for="confirm_password">Confirm Password</label>
+          <input type="password" id="confirm_password" name="confirm_password" required minlength="8" placeholder="Re-enter password">
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary btn-block">Create User Account</button>
+    </form>
+
+    <div style="margin-top:1.25rem; padding-top:1rem; border-top:1px solid var(--border-color); text-align:center; font-size:0.9rem;">
+      Already registered? <a href="{{ url_for('auth.user_login') }}"><strong>Sign in here</strong></a>
+    </div>
+  </div>
+</div>
+{% endblock %}

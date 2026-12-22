@@ -1,0 +1,76 @@
+{% extends "user/_layout.html" %}
+{% block title %}Donate Blood | LifeLink{% endblock %}
+{% block page_title %}Blood Donation Registration{% endblock %}
+{% block user_content %}
+<div class="disclaimer-box">
+  <strong>Important:</strong> Submitting this form registers your willingness to donate blood.
+  Blood inventory is updated only after physical screening and verified donation at the blood bank.
+</div>
+
+<div class="card" style="max-width: 780px;">
+  <h2 class="card-title">Register as a Blood Donor</h2>
+  <form method="POST" action="{{ url_for('user.donate') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="full_name">Full Name</label>
+        <input type="text" id="full_name" name="full_name" value="{{ form.get('full_name', '') }}" required minlength="2">
+      </div>
+      <div class="form-group">
+        <label for="age">Age (18 – 65 years)</label>
+        <input type="number" id="age" name="age" min="18" max="65" value="{{ form.get('age', '') }}" required placeholder="e.g., 24">
+      </div>
+      <div class="form-group">
+        <label for="gender">Gender (Optional)</label>
+        <select id="gender" name="gender">
+          <option value="">-- Prefer not to say --</option>
+          {% for g in ['Male', 'Female', 'Other'] %}
+            <option value="{{ g }}" {% if form.get('gender') == g %}selected{% endif %}>{{ g }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="blood_group">Blood Group</label>
+        <select id="blood_group" name="blood_group" required>
+          <option value="">-- Select Blood Group --</option>
+          {% for bg in blood_groups %}
+            <option value="{{ bg }}" {% if form.get('blood_group') == bg %}selected{% endif %}>{{ bg }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="phone">Phone Number</label>
+        <input type="tel" id="phone" name="phone" value="{{ form.get('phone', '') }}" required>
+      </div>
+      <div class="form-group">
+        <label for="email">Email Address</label>
+        <input type="email" id="email" name="email" value="{{ form.get('email', '') }}" required>
+      </div>
+      <div class="form-group">
+        <label for="location">Location / City</label>
+        <input type="text" id="location" name="location" value="{{ form.get('location', '') }}" required placeholder="e.g., Indiranagar, Bengaluru">
+      </div>
+      <div class="form-group">
+        <label for="availability">Availability to Donate</label>
+        <select id="availability" name="availability" required>
+          <option value="">-- Select Availability --</option>
+          {% for opt in ['Immediate / Emergency', 'Weekdays', 'Weekends', 'Flexible (Call to Confirm)'] %}
+            <option value="{{ opt }}" {% if form.get('availability') == opt %}selected{% endif %}>{{ opt }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group full">
+        <label class="checkbox-row">
+          <input type="checkbox" name="is_willing" {% if form.get('is_willing', True) %}checked{% endif %}>
+          <span>I am currently willing to donate blood and open to admin verification calls.</span>
+        </label>
+      </div>
+      <div class="form-group full">
+        <label for="additional_info">Additional Medical / Scheduling Information (Optional)</label>
+        <textarea id="additional_info" name="additional_info" rows="3" placeholder="Any notes about past donation dates, preferred hospital distance, etc.">{{ form.get('additional_info', '') }}</textarea>
+      </div>
+    </div>
+    <button type="submit" class="btn btn-primary">Submit Donor Registration</button>
+  </form>
+</div>
+{% endblock %}

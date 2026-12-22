@@ -1,0 +1,127 @@
+{% extends "admin/_layout.html" %}
+{% block title %}Donation Registrations | LifeLink Admin{% endblock %}
+{% block page_title %}Donation Registrations &amp; Verification{% endblock %}
+{% block admin_content %}
+<div class="disclaimer-box">
+  <strong>Inventory Integrity Rule:</strong> Blood inventory is NEVER updated when a donor merely registers.
+  Stock increases ONLY when you mark an actual verified donation as <strong>Completed</strong>.
+</div>
+
+<form method="GET" action="{{ url_for('admin.donation_registrations') }}" class="filter-bar">
+  <div class="form-group">
+    <label for="status_filter">Filter by Status</label>
+    <select id="status_filter" name="status">
+      <option value="">All Statuses</option>
+      {% for st in ['Pending Verification', 'Verified', 'Matched', 'Donation Scheduled', 'Completed', 'Rejected'] %}
+        <option value="{{ st }}" {% if status_filter == st %}selected{% endif %}>{{ st }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <button type="submit" class="btn btn-primary btn-sm">Apply</button>
+  <a href="{{ url_for('admin.donation_registrations') }}" class="btn btn-secondary btn-sm">Reset</a>
+</form>
+
+{% if registrations %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Donor Details</th>
+          <th>Blood Group</th>
+          <th>Location &amp; Availability</th>
+          <th>Status</th>
+          <th>Admin Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for d in registrations %}
+        <tr>
+          <td>#{{ d.id }}</td>
+          <td>
+            <strong>{{ d.full_name }}</strong> ({{ d.age }} yrs)<br>
+            <small>{{ d.phone }} &bull; {{ d.email }}</small>
+            {% if d.additional_info %}
+              <div style="font-size:0.8rem; color:var(--text-muted); margin-top:0.2rem;">Note: {{ d.additional_info }}</div>
+            {% endif %}
+          </td>
+          <td><span class="blood-pill">{{ d.blood_group }}</span></td>
+          <td>
+            {{ d.location }}<br>
+            <small style="color:var(--text-muted);">{{ d.availability }} | Willing: {{ 'Yes' if d.is_willing else 'No' }}</small>
+          </td>
+          <td>
+            <span class="badge {{ status_badge_class(d.status) }}">{{ d.status }}</span>
+            {% if d.status == 'Rejected' and d.rejection_reason %}
+              <div class="rejection-note"><strong>Reason:</strong> {{ d.rejection_reason }}</div>
+            {% endif %}
+          </td>
+          <td>
+            {% if d.status not in ('Completed', 'Rejected') %}
+              <div class="inline-actions">
+                {% if d.status == 'Pending Verification' %}
+                  <form method="POST" action="{{ url_for('admin.verify_donation', donor_id=d.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-outline btn-sm">Verify</button>
+                  </form>
+                {% endif %}
+                {% if d.status != 'Donation Scheduled' %}
+                  <form method="POST" action="{{ url_for('admin.schedule_donation', donor_id=d.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-secondary btn-sm">Schedule</button>
+                  </form>
+                {% endif %}
+                <button type="button" class="btn btn-success btn-sm" data-toggle-target="complete-box-{{ d.id }}">Complete Donation</button>
+                <button type="button" class="btn btn-danger btn-sm" data-toggle-target="reject-donor-{{ d.id }}">Reject</button>
+              </div>
+
+              <div id="complete-box-{{ d.id }}" hidden style="margin-top:0.6rem; padding:0.75rem; background:var(--bg-page); border:1px solid var(--border-color); border-radius:8px;">
+                <form method="POST" action="{{ url_for('admin.complete_donation', donor_id=d.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <div class="form-grid">
+                    <div class="form-group">
+                      <label>Units Donated (1-3)</label>
+                      <input type="number" name="units_donated" min="1" max="3" value="1" required>
+                    </div>
+                    <div class="form-group">
+                      <label>Donation Date</label>
+                      <input type="date" name="donation_date" value="{{ today_str }}" required>
+                    </div>
+                    <div class="form-group full">
+                      <label>Blood Bank / Hospital Center</label>
+                      <input type="text" name="center_name" required placeholder="e.g., LifeLink Main Blood Bank">
+                    </div>
+                    <div class="form-group full">
+                      <label>Linked Request (Optional)</label>
+                      <select name="blood_request_id">
+                        <option value="">-- General Blood Bank Stock --</option>
+                        {% for req in open_requests %}
+                          <option value="{{ req.id }}">#{{ req.id }} - {{ req.patient_name }} ({{ req.required_blood_group }})</option>
+                        {% endfor %}
+                      </select>
+                    </div>
+                  </div>
+                  <button type="submit" class="btn btn-success btn-sm">Confirm Verified Donation &amp; Add Stock</button>
+                </form>
+              </div>
+
+              <div id="reject-donor-{{ d.id }}" hidden style="margin-top:0.5rem;">
+                <form method="POST" action="{{ url_for('admin.reject_donation', donor_id=d.id) }}" class="reject-inline-form">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="text" name="rejection_reason" required minlength="3" placeholder="Enter rejection reason...">
+                  <button type="submit" class="btn btn-danger btn-sm">Confirm Reject</button>
+                </form>
+              </div>
+            {% else %}
+              <span style="color:var(--text-muted); font-size:0.84rem;">No pending actions</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <div class="empty-state">No donation registrations found.</div>
+{% endif %}
+{% endblock %}

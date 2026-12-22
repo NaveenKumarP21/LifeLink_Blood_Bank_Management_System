@@ -1,0 +1,53 @@
+{% extends "admin/_layout.html" %}
+{% block title %}Request History | LifeLink Admin{% endblock %}
+{% block page_title %}Blood Request History{% endblock %}
+{% block admin_content %}
+<form method="GET" action="{{ url_for('admin.request_history') }}" class="filter-bar">
+  <div class="form-group">
+    <label for="rh_status">Filter by Status</label>
+    <select id="rh_status" name="status">
+      <option value="">All Statuses</option>
+      {% for st in ['Pending', 'Under Review', 'Donor Matched', 'Approved', 'Rejected', 'Fulfilled'] %}
+        <option value="{{ st }}" {% if status_filter == st %}selected{% endif %}>{{ st }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+  <a href="{{ url_for('admin.request_history') }}" class="btn btn-secondary btn-sm">Reset</a>
+</form>
+
+{% if records %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Patient</th>
+          <th>Blood Group</th>
+          <th>Units</th>
+          <th>Hospital</th>
+          <th>Required Date</th>
+          <th>Status</th>
+          <th>Rejection Reason</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in records %}
+        <tr>
+          <td>#{{ r.id }}</td>
+          <td><strong>{{ r.patient_name }}</strong><br><small>By: {{ r.user.full_name }}</small></td>
+          <td><span class="blood-pill">{{ r.required_blood_group }}</span></td>
+          <td>{{ r.required_units }}</td>
+          <td>{{ r.hospital_name }} ({{ r.hospital_location }})</td>
+          <td>{{ r.required_date }}</td>
+          <td><span class="badge {{ status_badge_class(r.status) }}">{{ r.status }}</span></td>
+          <td>{{ r.rejection_reason or '-' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <div class="empty-state">No blood requests found.</div>
+{% endif %}
+{% endblock %}

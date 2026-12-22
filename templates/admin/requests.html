@@ -1,0 +1,113 @@
+{% extends "admin/_layout.html" %}
+{% block title %}Blood Requests | LifeLink Admin{% endblock %}
+{% block page_title %}Manage Blood Requests{% endblock %}
+{% block admin_content %}
+<div class="disclaimer-box">
+  <strong>Stock Policy:</strong> Approving a request does NOT deduct blood from inventory.
+  Inventory is deducted only if you choose <strong>Confirm Fulfilment</strong> with stock deduction checked.
+</div>
+
+<form method="GET" action="{{ url_for('admin.blood_requests') }}" class="filter-bar">
+  <div class="form-group">
+    <label for="req_status">Filter by Status</label>
+    <select id="req_status" name="status">
+      <option value="">All Statuses</option>
+      {% for st in ['Pending', 'Under Review', 'Donor Matched', 'Approved', 'Rejected', 'Fulfilled'] %}
+        <option value="{{ st }}" {% if status_filter == st %}selected{% endif %}>{{ st }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <button type="submit" class="btn btn-primary btn-sm">Apply</button>
+  <a href="{{ url_for('admin.blood_requests') }}" class="btn btn-secondary btn-sm">Reset</a>
+</form>
+
+{% if requests_list %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Patient &amp; Requester</th>
+          <th>Group &amp; Units</th>
+          <th>Hospital &amp; Date</th>
+          <th>Status</th>
+          <th>Admin Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in requests_list %}
+        <tr>
+          <td>#{{ r.id }}</td>
+          <td>
+            <strong>{{ r.patient_name }}</strong><br>
+            <small>By: {{ r.user.full_name }} ({{ r.contact_number }})</small>
+            <div style="font-size:0.8rem; color:var(--text-muted); margin-top:0.2rem;">{{ r.reason }}</div>
+          </td>
+          <td>
+            <span class="blood-pill">{{ r.required_blood_group }}</span><br>
+            <small>{{ r.required_units }} unit(s) | Stock: {{ inv_map.get(r.required_blood_group, 0) }}</small>
+          </td>
+          <td>
+            {{ r.hospital_name }}<br>
+            <small>{{ r.hospital_location }} &bull; Due {{ r.required_date }}</small>
+          </td>
+          <td>
+            <span class="badge {{ status_badge_class(r.status) }}">{{ r.status }}</span>
+            {% if r.status == 'Rejected' and r.rejection_reason %}
+              <div class="rejection-note"><strong>Reason:</strong> {{ r.rejection_reason }}</div>
+            {% endif %}
+          </td>
+          <td>
+            {% if r.status not in ('Fulfilled', 'Rejected') %}
+              <div class="inline-actions">
+                <a href="{{ url_for('admin.donor_matching', request_id=r.id) }}" class="btn btn-primary btn-sm">Find Donors</a>
+                {% if r.status == 'Pending' %}
+                  <form method="POST" action="{{ url_for('admin.mark_request_under_review', req_id=r.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-secondary btn-sm">Review</button>
+                  </form>
+                {% endif %}
+                {% if r.status != 'Approved' %}
+                  <form method="POST" action="{{ url_for('admin.approve_request', req_id=r.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-outline btn-sm">Approve</button>
+                  </form>
+                {% endif %}
+                <button type="button" class="btn btn-success btn-sm" data-toggle-target="fulfill-box-{{ r.id }}">Fulfill</button>
+                <button type="button" class="btn btn-danger btn-sm" data-toggle-target="reject-req-{{ r.id }}">Reject</button>
+              </div>
+
+              <div id="fulfill-box-{{ r.id }}" hidden style="margin-top:0.55rem; padding:0.7rem; background:var(--bg-page); border:1px solid var(--border-color); border-radius:8px;">
+                <form method="POST" action="{{ url_for('admin.fulfill_request', req_id=r.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <label class="checkbox-row" style="margin-bottom:0.5rem;">
+                    <input type="checkbox" name="deduct_stock">
+                    <span>Deduct units from {{ r.required_blood_group }} bank stock (leave unchecked if fulfilled directly by donor)</span>
+                  </label>
+                  <div class="inline-actions">
+                    <input type="number" name="units_fulfilled" min="1" max="20" value="{{ r.required_units }}" style="width:90px;">
+                    <button type="submit" class="btn btn-success btn-sm">Confirm Fulfilment</button>
+                  </div>
+                </form>
+              </div>
+
+              <div id="reject-req-{{ r.id }}" hidden style="margin-top:0.5rem;">
+                <form method="POST" action="{{ url_for('admin.reject_request', req_id=r.id) }}" class="reject-inline-form">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="text" name="rejection_reason" required minlength="3" placeholder="Enter rejection reason...">
+                  <button type="submit" class="btn btn-danger btn-sm">Confirm Reject</button>
+                </form>
+              </div>
+            {% else %}
+              <span style="color:var(--text-muted); font-size:0.84rem;">Closed</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <div class="empty-state">No blood requests found.</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,98 @@
+{% extends "admin/_layout.html" %}
+{% block title %}Blood Inventory | LifeLink Admin{% endblock %}
+{% block page_title %}Blood Inventory Management{% endblock %}
+{% block admin_content %}
+<div class="card" style="margin-bottom: 1.5rem;">
+  <h2 class="card-title">Available Stock by Blood Group</h2>
+  <div class="blood-grid">
+    {% for item in inventory_items %}
+      {% if item %}
+      <div class="blood-tile">
+        <div class="group">{{ item.blood_group }}</div>
+        <div class="units" style="font-size:1.1rem; font-weight:700; color:var(--text-main);">{{ item.units_available }} units</div>
+      </div>
+      {% endif %}
+    {% endfor %}
+  </div>
+</div>
+
+<div class="grid-2" style="margin-bottom: 1.5rem;">
+  <div class="card">
+    <h3 class="card-title">Update Blood Stock</h3>
+    <form method="POST" action="{{ url_for('admin.update_inventory') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="inv_bg">Blood Group</label>
+          <select id="inv_bg" name="blood_group" required>
+            {% for bg in blood_groups %}
+              <option value="{{ bg }}">{{ bg }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="action_type">Action</label>
+          <select id="action_type" name="action_type" required>
+            <option value="Addition">Add Stock (+)</option>
+            <option value="Deduction">Deduct Stock (-)</option>
+            <option value="Adjustment">Set Exact Units (=)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="units">Units</label>
+          <input type="number" id="units" name="units" min="1" max="500" value="1" required>
+        </div>
+        <div class="form-group">
+          <label for="reference_note">Reference Note</label>
+          <input type="text" id="reference_note" name="reference_note" required minlength="3" placeholder="e.g., Camp collection batch #12">
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary">Update Inventory</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h3 class="card-title">Inventory Policy Reminder</h3>
+    <ul style="padding-left: 1.2rem; color: var(--text-secondary); margin: 0;">
+      <li>All 8 standard blood groups (A+, A-, B+, B-, AB+, AB-, O+, O-) are tracked.</li>
+      <li>Verified donations automatically add units when marked <strong>Completed</strong>.</li>
+      <li>Approving a request does <strong>not</strong> deduct units—deduct only upon actual fulfilment.</li>
+      <li>Every manual stock update requires an audit note recorded below.</li>
+    </ul>
+  </div>
+</div>
+
+<div class="card">
+  <h3 class="card-title">Inventory Audit History</h3>
+  {% if history %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Date / Time</th>
+            <th>Blood Group</th>
+            <th>Type</th>
+            <th>Change</th>
+            <th>Units After</th>
+            <th>Reference Note</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for h in history %}
+          <tr>
+            <td>{{ h.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+            <td><span class="blood-pill">{{ h.blood_group }}</span></td>
+            <td>{{ h.change_type }}</td>
+            <td><strong>{{ '+' if h.units_changed > 0 else '' }}{{ h.units_changed }}</strong></td>
+            <td>{{ h.units_after }}</td>
+            <td>{{ h.reference_note }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">No inventory movements recorded yet.</div>
+  {% endif %}
+</div>
+{% endblock %}

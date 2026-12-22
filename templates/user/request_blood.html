@@ -1,0 +1,56 @@
+{% extends "user/_layout.html" %}
+{% block title %}Request Blood | LifeLink{% endblock %}
+{% block page_title %}Submit a Blood Request{% endblock %}
+{% block user_content %}
+<div class="disclaimer-box">
+  <strong>Notice:</strong> All blood requests are reviewed by a LifeLink administrator. Matching
+  blood groups is preliminary—hospital cross-matching and eligibility checks are mandatory.
+</div>
+
+<div class="card" style="max-width: 780px;">
+  <h2 class="card-title">Patient Blood Request Form</h2>
+  <form method="POST" action="{{ url_for('user.request_blood') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="patient_name">Patient Name</label>
+        <input type="text" id="patient_name" name="patient_name" value="{{ form.get('patient_name', '') }}" required minlength="2">
+      </div>
+      <div class="form-group">
+        <label for="required_blood_group">Required Blood Group</label>
+        <select id="required_blood_group" name="required_blood_group" required>
+          <option value="">-- Select Blood Group --</option>
+          {% for bg in blood_groups %}
+            <option value="{{ bg }}" {% if form.get('required_blood_group') == bg %}selected{% endif %}>{{ bg }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="required_units">Required Units (1 – 20)</label>
+        <input type="number" id="required_units" name="required_units" min="1" max="20" value="{{ form.get('required_units', '1') }}" required>
+      </div>
+      <div class="form-group">
+        <label for="required_date">Required Date</label>
+        <input type="date" id="required_date" name="required_date" value="{{ form.get('required_date', '') }}" required>
+      </div>
+      <div class="form-group">
+        <label for="hospital_name">Hospital Name</label>
+        <input type="text" id="hospital_name" name="hospital_name" value="{{ form.get('hospital_name', '') }}" required placeholder="e.g., St. John's Medical College Hospital">
+      </div>
+      <div class="form-group">
+        <label for="hospital_location">Hospital Location</label>
+        <input type="text" id="hospital_location" name="hospital_location" value="{{ form.get('hospital_location', '') }}" required placeholder="e.g., Koramangala, Bengaluru">
+      </div>
+      <div class="form-group full">
+        <label for="contact_number">Attendant / Hospital Contact Number</label>
+        <input type="tel" id="contact_number" name="contact_number" value="{{ form.get('contact_number', '') }}" required>
+      </div>
+      <div class="form-group full">
+        <label for="reason">Reason for Request</label>
+        <textarea id="reason" name="reason" rows="3" minlength="5" required placeholder="e.g., Scheduled surgery / emergency transfusion requirement">{{ form.get('reason', '') }}</textarea>
+      </div>
+    </div>
+    <button type="submit" class="btn btn-primary">Submit Blood Request</button>
+  </form>
+</div>
+{% endblock %}

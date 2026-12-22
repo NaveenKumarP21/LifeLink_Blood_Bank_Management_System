@@ -1,0 +1,67 @@
+{% extends "user/_layout.html" %}
+{% block title %}Request #{{ blood_req.id }} | LifeLink{% endblock %}
+{% block page_title %}Blood Request #{{ blood_req.id }}{% endblock %}
+{% block user_content %}
+<div style="margin-bottom: 1rem;">
+  <a href="{{ url_for('user.my_requests') }}" class="btn btn-secondary btn-sm">&larr; Back to My Requests</a>
+</div>
+
+<div class="card" style="margin-bottom: 1.5rem;">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+    <h2 style="margin:0;">Patient: {{ blood_req.patient_name }}</h2>
+    <span class="badge {{ status_badge_class(blood_req.status) }}">{{ blood_req.status }}</span>
+  </div>
+  {% if blood_req.status == 'Rejected' and blood_req.rejection_reason %}
+    <div class="rejection-note" style="margin-top:0.85rem;">
+      <strong>Rejection Reason:</strong> {{ blood_req.rejection_reason }}
+    </div>
+  {% endif %}
+  <div class="grid-3" style="margin-top: 1.15rem;">
+    <div><strong>Blood Group:</strong> <span class="blood-pill">{{ blood_req.required_blood_group }}</span></div>
+    <div><strong>Units Needed:</strong> {{ blood_req.required_units }}</div>
+    <div><strong>Required Date:</strong> {{ blood_req.required_date }}</div>
+    <div><strong>Hospital:</strong> {{ blood_req.hospital_name }}</div>
+    <div><strong>Location:</strong> {{ blood_req.hospital_location }}</div>
+    <div><strong>Contact:</strong> {{ blood_req.contact_number }}</div>
+  </div>
+  <p style="margin: 1rem 0 0; color: var(--text-secondary);"><strong>Medical Reason:</strong> {{ blood_req.reason }}</p>
+</div>
+
+<div class="card">
+  <h3 class="card-title">Approved &amp; Consented Matched Donors</h3>
+  <p style="font-size:0.88rem; color:var(--text-secondary); margin-top:0;">
+    Donor contact information is displayed only after donor consent and admin verification &amp; approval.
+  </p>
+  {% set approved_matches = blood_req.matches | selectattr('can_share_contact') | list %}
+  {% if approved_matches %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Donor Name</th>
+            <th>Blood Group</th>
+            <th>Location</th>
+            <th>Contact Number</th>
+            <th>Match Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for m in approved_matches %}
+          <tr>
+            <td><strong>{{ m.donor_registration.full_name }}</strong></td>
+            <td><span class="blood-pill">{{ m.donor_registration.blood_group }}</span></td>
+            <td>{{ m.donor_registration.location }}</td>
+            <td><strong>{{ m.donor_registration.phone }}</strong></td>
+            <td><span class="badge {{ status_badge_class(m.status) }}">{{ m.status }}</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      No approved donor contacts are available for this request yet.
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

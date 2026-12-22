@@ -1,0 +1,224 @@
+{% extends "admin/_layout.html" %}
+{% block title %}Donor Matching | LifeLink Admin{% endblock %}
+{% block page_title %}Donor Matching &amp; Consent Verification{% endblock %}
+{% block admin_content %}
+<div class="disclaimer-box">
+  <strong>Safe Matching Protocol:</strong>
+  1) Select a blood request &rarr;
+  2) Search matching donors &amp; propose a match &rarr;
+  3) Verify donor willingness &amp; record consent &rarr;
+  4) Approve match. Only after <strong>Donor Consent + Admin Approval</strong> is the donor's contact number visible to the requester.
+  Preliminary blood group matching does not substitute hospital cross-matching.
+</div>
+
+<form method="GET" action="{{ url_for('admin.donor_matching') }}" class="filter-bar">
+  <div class="form-group" style="flex: 2;">
+    <label for="request_id">Select Blood Request</label>
+    <select id="request_id" name="request_id">
+      {% for r in open_requests %}
+        <option value="{{ r.id }}" {% if selected_request and selected_request.id == r.id %}selected{% endif %}>
+          #{{ r.id }} – {{ r.patient_name }} ({{ r.required_blood_group }}, {{ r.required_units }}u) @ {{ r.hospital_location }} [{{ r.status }}]
+        </option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="form-group">
+    <label for="m_bg">Search Donor Blood Group</label>
+    <select id="m_bg" name="blood_group">
+      <option value="">All Groups</option>
+      {% for bg in blood_groups %}
+        <option value="{{ bg }}" {% if filters.blood_group == bg %}selected{% endif %}>{{ bg }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="form-group">
+    <label for="m_loc">Donor Location</label>
+    <input type="text" id="m_loc" name="location" value="{{ filters.location }}" placeholder="City / area">
+  </div>
+  <div class="form-group">
+    <label class="checkbox-row" style="padding-bottom:0.4rem;">
+      <input type="checkbox" name="verified_only" value="1" {% if filters.verified_only %}checked{% endif %}>
+      <span>Verified Only</span>
+    </label>
+  </div>
+  <button type="submit" class="btn btn-primary btn-sm">Search Donors</button>
+</form>
+
+{% if selected_request %}
+<div class="grid-2" style="margin-bottom: 1.5rem;">
+  <div class="card">
+    <h3 class="card-title">Selected Request #{{ selected_request.id }}</h3>
+    <p style="margin:0 0 0.4rem;">
+      <strong>Patient:</strong> {{ selected_request.patient_name }}
+      &nbsp;<span class="blood-pill">{{ selected_request.required_blood_group }}</span>
+      &nbsp;<span class="badge {{ status_badge_class(selected_request.status) }}">{{ selected_request.status }}</span>
+    </p>
+    <p style="margin:0 0 0.4rem; color:var(--text-secondary);">
+      <strong>Units:</strong> {{ selected_request.required_units }} |
+      <strong>Due:</strong> {{ selected_request.required_date }}
+    </p>
+    <p style="margin:0; color:var(--text-secondary);">
+      <strong>Hospital:</strong> {{ selected_request.hospital_name }} ({{ selected_request.hospital_location }})
+    </p>
+  </div>
+
+  <div class="card">
+    <h3 class="card-title">Linked Matches for Request #{{ selected_request.id }}</h3>
+    {% if selected_request.matches %}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Donor</th><th>Consent</th><th>Status</th><th>Actions</th></tr>
+          </thead>
+          <tbody>
+            {% for m in selected_request.matches %}
+            <tr>
+              <td>
+                <strong>{{ m.donor_registration.full_name }}</strong>
+                <span class="blood-pill">{{ m.donor_registration.blood_group }}</span><br>
+                <small>{{ m.donor_registration.phone }} | {{ m.donor_registration.location }}</small>
+              </td>
+              <td>
+                {% if m.donor_consented %}
+                  <span class="badge badge-success">Consented</span>
+                {% else %}
+                  <span class="badge badge-warning">No Consent Yet</span>
+                {% endif %}
+              </td>
+              <td>
+                <span class="badge {{ status_badge_class(m.status) }}">{{ m.status }}</span>
+                {% if m.status == 'Rejected' and m.rejection_reason %}
+                  <div class="rejection-note">{{ m.rejection_reason }}</div>
+                {% endif %}
+              </td>
+              <td>
+                {% if m.status not in ('Rejected', 'Completed') %}
+                  <div class="inline-actions">
+                    {% if not m.donor_consented %}
+                      <form method="POST" action="{{ url_for('admin.confirm_donor_consent', match_id=m.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-secondary btn-sm">Record Consent</button>
+                      </form>
+                    {% endif %}
+                    {% if m.donor_consented and m.status != 'Approved' %}
+                      <form method="POST" action="{{ url_for('admin.approve_match', match_id=m.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-success btn-sm">Approve Match</button>
+                      </form>
+                    {% endif %}
+                    <button type="button" class="btn btn-danger btn-sm" data-toggle-target="reject-match-{{ m.id }}">Reject</button>
+                  </div>
+                  <div id="reject-match-{{ m.id }}" hidden>
+                    <form method="POST" action="{{ url_for('admin.reject_match', match_id=m.id) }}" class="reject-inline-form">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <input type="text" name="rejection_reason" required minlength="3" placeholder="Rejection reason...">
+                      <button type="submit" class="btn btn-danger btn-sm">Confirm</button>
+                    </form>
+                  </div>
+                {% else %}
+                  <span style="color:var(--text-muted); font-size:0.84rem;">Closed</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state" style="padding:1.25rem;">
+        No potential donors linked to this request yet. Select from potential donors below.
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card" style="margin-bottom: 1.5rem;">
+  <h3 class="card-title">Potential Matching Donors (Preliminary Search)</h3>
+  {% if potential_donors %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Donor</th>
+            <th>Blood Group</th>
+            <th>Location</th>
+            <th>Availability</th>
+            <th>Willing</th>
+            <th>Donor Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for d in potential_donors %}
+          <tr>
+            <td>
+              <strong>{{ d.full_name }}</strong> ({{ d.age }} yrs)<br>
+              <small>{{ d.phone }} &bull; {{ d.email }}</small>
+            </td>
+            <td><span class="blood-pill">{{ d.blood_group }}</span></td>
+            <td>{{ d.location }}</td>
+            <td>{{ d.availability }}</td>
+            <td>
+              {% if d.is_willing %}<span class="badge badge-success">Willing</span>{% else %}<span class="badge badge-neutral">Paused</span>{% endif %}
+            </td>
+            <td><span class="badge {{ status_badge_class(d.status) }}">{{ d.status }}</span></td>
+            <td>
+              {% if d.id in existing_match_donor_ids %}
+                <span class="badge badge-info">Already Linked</span>
+              {% else %}
+                <form method="POST" action="{{ url_for('admin.propose_match') }}" class="inline-actions">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="blood_request_id" value="{{ selected_request.id }}">
+                  <input type="hidden" name="donor_registration_id" value="{{ d.id }}">
+                  <button type="submit" class="btn btn-primary btn-sm">Propose Match</button>
+                </form>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">No eligible potential donors matched your search filters.</div>
+  {% endif %}
+</div>
+{% else %}
+  <div class="empty-state" style="margin-bottom: 1.5rem;">
+    There are no open blood requests to match right now.
+  </div>
+{% endif %}
+
+<div class="card">
+  <h3 class="card-title">Recent Donor Matches Across All Requests</h3>
+  {% if all_matches %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Match ID</th><th>Request</th><th>Donor</th><th>Consent</th><th>Status</th><th>Contact Shared?</th></tr>
+        </thead>
+        <tbody>
+          {% for m in all_matches %}
+          <tr>
+            <td>#{{ m.id }}</td>
+            <td>#{{ m.blood_request_id }} – {{ m.blood_request.patient_name }} ({{ m.blood_request.required_blood_group }})</td>
+            <td>{{ m.donor_registration.full_name }} ({{ m.donor_registration.blood_group }})</td>
+            <td>{{ 'Yes' if m.donor_consented else 'No' }}</td>
+            <td><span class="badge {{ status_badge_class(m.status) }}">{{ m.status }}</span></td>
+            <td>
+              {% if m.can_share_contact %}
+                <span class="badge badge-success">Visible to Requester</span>
+              {% else %}
+                <span class="badge badge-neutral">Hidden</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">No donor matches created yet.</div>
+  {% endif %}
+</div>
+{% endblock %}

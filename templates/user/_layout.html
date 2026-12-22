@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="dashboard-shell">
+  <aside class="sidebar" id="dashboardSidebar">
+    <a href="{{ url_for('main.index') }}" class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 2.5C12 2.5 5 10.2 5 15a7 7 0 0 0 14 0c0-4.8-7-12.5-7-12.5z"/>
+        </svg>
+      </span>
+      <span>
+        LifeLink
+        <span class="brand-sub">User Portal</span>
+      </span>
+    </a>
+
+    <nav class="sidebar-nav">
+      <a href="{{ url_for('user.dashboard') }}" class="sidebar-link {% if request.endpoint == 'user.dashboard' %}active{% endif %}">Dashboard</a>
+      <a href="{{ url_for('user.donate') }}" class="sidebar-link {% if request.endpoint == 'user.donate' %}active{% endif %}">Donate Blood</a>
+      <a href="{{ url_for('user.request_blood') }}" class="sidebar-link {% if request.endpoint == 'user.request_blood' %}active{% endif %}">Request Blood</a>
+      <a href="{{ url_for('user.my_donations') }}" class="sidebar-link {% if request.endpoint == 'user.my_donations' %}active{% endif %}">My Donations</a>
+      <a href="{{ url_for('user.my_requests') }}" class="sidebar-link {% if request.endpoint in ('user.my_requests', 'user.request_detail') %}active{% endif %}">My Blood Requests</a>
+      <a href="{{ url_for('user.matched_donors') }}" class="sidebar-link {% if request.endpoint == 'user.matched_donors' %}active{% endif %}">Matched Donors</a>
+      <a href="{{ url_for('user.notifications') }}" class="sidebar-link {% if request.endpoint == 'user.notifications' %}active{% endif %}">Notifications</a>
+
+      <form method="POST" action="{{ url_for('auth.logout') }}" class="sidebar-logout-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-secondary btn-block" data-no-loading="true">Logout</button>
+      </form>
+    </nav>
+  </aside>
+
+  <div class="main-panel">
+    <header class="topbar">
+      <div style="display:flex; align-items:center; gap:0.75rem;">
+        <button type="button" class="mobile-sidebar-btn" id="sidebarToggle">&#9776; Menu</button>
+        <h1 class="topbar-title">{% block page_title %}User Dashboard{% endblock %}</h1>
+      </div>
+      <div style="font-size:0.9rem; color:var(--text-secondary);">
+        Signed in as <strong>{{ session.get('user_name') }}</strong>
+      </div>
+    </header>
+
+    <div class="panel-content">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="flash-stack">
+            {% for category, msg in messages %}
+              <div class="alert alert-{{ category }}">
+                <span>{{ msg }}</span>
+                <button type="button" class="alert-close" aria-label="Close">&times;</button>
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      {% block user_content %}{% endblock %}
+    </div>
+  </div>
+</div>
+{% endblock %}

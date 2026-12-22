@@ -1,0 +1,60 @@
+{% extends "user/_layout.html" %}
+{% block title %}Matched Donors | LifeLink{% endblock %}
+{% block page_title %}Matched Donors{% endblock %}
+{% block user_content %}
+<div class="disclaimer-box">
+  <strong>Privacy &amp; Safety Policy:</strong> Donor contact details appear here only after the
+  blood bank administrator verifies eligibility, confirms donor consent, and approves the match.
+  Preliminary blood group matching does not replace hospital cross-matching.
+</div>
+
+{% set ns = namespace(found=false) %}
+{% for req in user_requests %}
+  {% set approved = req.matches | selectattr('can_share_contact') | list %}
+  {% if approved %}
+    {% set ns.found = true %}
+    <div class="card" style="margin-bottom: 1.25rem;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.85rem;">
+        <div>
+          <strong>Request #{{ req.id }} &bull; Patient: {{ req.patient_name }}</strong>
+          <span class="blood-pill" style="margin-left:0.4rem;">{{ req.required_blood_group }}</span>
+        </div>
+        <span class="badge {{ status_badge_class(req.status) }}">{{ req.status }}</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Donor Name</th>
+              <th>Blood Group</th>
+              <th>Location</th>
+              <th>Contact Number</th>
+              <th>Match Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for m in approved %}
+            <tr>
+              <td><strong>{{ m.donor_registration.full_name }}</strong></td>
+              <td><span class="blood-pill">{{ m.donor_registration.blood_group }}</span></td>
+              <td>{{ m.donor_registration.location }}</td>
+              <td><strong>{{ m.donor_registration.phone }}</strong></td>
+              <td><span class="badge {{ status_badge_class(m.status) }}">{{ m.status }}</span></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  {% endif %}
+{% endfor %}
+
+{% if not ns.found %}
+  <div class="empty-state">
+    You do not have any admin-approved and donor-consented matches yet.
+    <div style="margin-top:0.75rem;">
+      <a href="{{ url_for('user.my_requests') }}" class="btn btn-outline btn-sm">Check My Blood Requests</a>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

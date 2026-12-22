@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}User Login | LifeLink{% endblock %}
+{% block body %}
+<div class="auth-wrapper">
+  <div class="auth-card auth-user">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.25rem;">
+      <a href="{{ url_for('main.index') }}" class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2.5C12 2.5 5 10.2 5 15a7 7 0 0 0 14 0c0-4.8-7-12.5-7-12.5z"/>
+          </svg>
+        </span>
+        <span>LifeLink</span>
+      </a>
+      <span class="badge badge-primary">User Portal</span>
+    </div>
+
+    <h1 style="margin:0 0 0.35rem; font-size:1.5rem;">User Login</h1>
+    <p style="color:var(--text-secondary); margin:0 0 1.25rem; font-size:0.92rem;">
+      Sign in to donate blood, submit blood requests, or check matched donors.
+    </p>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flash-stack">
+          {% for category, msg in messages %}
+            <div class="alert alert-{{ category }}">
+              <span>{{ msg }}</span>
+              <button type="button" class="alert-close" aria-label="Close">&times;</button>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <form method="POST" action="{{ url_for('auth.user_login') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="form-group">
+        <label for="email">Email Address</label>
+        <input type="email" id="email" name="email" value="{{ email }}" required placeholder="you@example.com">
+      </div>
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password" required placeholder="Enter your password">
+      </div>
+      <button type="submit" class="btn btn-primary btn-block">Sign In</button>
+    </form>
+
+    <div style="margin-top:1.25rem; padding-top:1rem; border-top:1px solid var(--border-color); text-align:center; font-size:0.9rem;">
+      Don't have an account? <a href="{{ url_for('auth.register') }}"><strong>Register here</strong></a>
+      <br>
+      <a href="{{ url_for('main.index') }}" style="color:var(--text-muted); font-size:0.84rem;">Back to Homepage</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

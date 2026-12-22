@@ -1,0 +1,74 @@
+{% extends "admin/_layout.html" %}
+{% block title %}Manage Donors | LifeLink Admin{% endblock %}
+{% block page_title %}Manage Registered Donors{% endblock %}
+{% block admin_content %}
+<form method="GET" action="{{ url_for('admin.manage_donors') }}" class="filter-bar">
+  <div class="form-group">
+    <label for="f_bg">Blood Group</label>
+    <select id="f_bg" name="blood_group">
+      <option value="">All Groups</option>
+      {% for bg in blood_groups %}
+        <option value="{{ bg }}" {% if filters.blood_group == bg %}selected{% endif %}>{{ bg }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="form-group">
+    <label for="f_loc">Location</label>
+    <input type="text" id="f_loc" name="location" value="{{ filters.location }}" placeholder="City or area">
+  </div>
+  <div class="form-group">
+    <label for="f_status">Status</label>
+    <select id="f_status" name="status">
+      <option value="">All Statuses</option>
+      {% for st in ['Pending Verification', 'Verified', 'Matched', 'Donation Scheduled', 'Completed', 'Rejected'] %}
+        <option value="{{ st }}" {% if filters.status == st %}selected{% endif %}>{{ st }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+  <a href="{{ url_for('admin.manage_donors') }}" class="btn btn-secondary btn-sm">Reset</a>
+</form>
+
+{% if donors %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Donor Name</th>
+          <th>Age / Gender</th>
+          <th>Blood Group</th>
+          <th>Contact</th>
+          <th>Location</th>
+          <th>Availability</th>
+          <th>Willing</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for d in donors %}
+        <tr>
+          <td>#{{ d.id }}</td>
+          <td><strong>{{ d.full_name }}</strong></td>
+          <td>{{ d.age }} yrs{% if d.gender %} / {{ d.gender }}{% endif %}</td>
+          <td><span class="blood-pill">{{ d.blood_group }}</span></td>
+          <td>{{ d.phone }}<br><small style="color:var(--text-muted);">{{ d.email }}</small></td>
+          <td>{{ d.location }}</td>
+          <td>{{ d.availability }}</td>
+          <td>
+            {% if d.is_willing %}
+              <span class="badge badge-success">Yes</span>
+            {% else %}
+              <span class="badge badge-neutral">No</span>
+            {% endif %}
+          </td>
+          <td><span class="badge {{ status_badge_class(d.status) }}">{{ d.status }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <div class="empty-state">No donors match your filter criteria.</div>
+{% endif %}
+{% endblock %}
